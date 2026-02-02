@@ -1,0 +1,34 @@
+stages:
+  - deploy
+variables:
+  PROJECT_DIR: /home/kitagapai/chainlit
+  CONDA_ENV: chainlit
+  CHAINLIT_PM2_NAME: chainlit
+deploy:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == "development"
+  script:
+    - SOURCE_DIR=$(pwd)
+    - echo "Deploying to development server..."
+    - echo "Sync project directory..."
+    - rsync -av --chown=kitagapai:kitagapai --no-times --exclude='.git' --exclude='.env' --delete --checksum "$SOURCE_DIR/" "$PROJECT_DIR/"
+    - echo "Installing dependencies and managing supervisor as kitagapai user..."
+    - |
+      sudo -u kitagapai bash -c "
+        source /home/kitagapai/miniconda3/etc/profile.d/conda.sh
+        conda activate $CONDA_ENV
+        export PATH=\"/usr/local/bin:/root/.local/bin:/home/kitagapai/.local/bin:\$PATH\"
+        cd $PROJECT_DIR
+        pip install -r requirements.txt
+        
+        if pm2 list | grep -q 'chainlit'; then
+          echo 'PM2 process exists. Restarting...'
+          pm2 restart $CHAINLIT_PM2_NAME
+        else
+          echo 'PM2 process not found. Starting new one...'
+          pm2 start 'chainlit run app.py --host 0.0.0.0 --port 8000' --name $CHAINLIT_PM2_NAME
+        fi
+        
+        pm2 save
+      "

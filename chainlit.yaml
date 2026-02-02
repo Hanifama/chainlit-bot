@@ -1,0 +1,17 @@
+chainlit: 2.6.0
+
+ui:
+  name: "Chainlit Chatbot Development"
+  description: "Chainlit Kitagapai Chatbot ready buat elu!"
+
+default_expand_messages: true
+
+auth:
+  required: true
+  providers: 
+    - google
+
+oauth_providers:
+  google:
+    client_id: ${OAUTH_GOOGLE_CLIENT_ID}
+    client_secret: ${OAUTH_GOOGLE_CLIENT_SECRET} 
